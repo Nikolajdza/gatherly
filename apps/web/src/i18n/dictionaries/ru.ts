@@ -177,7 +177,7 @@ export const ru: PartialDictionary = {
       adminView: "Админ-панель",
     },
   },
-  kinds: { gift_registry: "Подарки", secret_santa: "Событие", task_list: "Список" },
+  kinds: { gift_registry: "Подарки", secret_santa: "Событие", task_list: "Список", vision_board: "Карта желаний" },
   templates: {
     "baby-shower": "Бэби-шауэр",
     birthday: "День рождения",
@@ -195,6 +195,8 @@ export const ru: PartialDictionary = {
     travel: "Чек-лист в поездку",
     "housewarming-planner": "План переезда",
     party: "План вечеринки",
+    "desire-map": "Карта желаний 3×3",
+    "vision-custom": "Своя доска желаний",
   },
   templateBlurbs: {
     "baby-shower": "Нежный, трогательный список подарков к появлению малыша — с обратным отсчётом, родителями и категориями подарков.",
@@ -350,6 +352,7 @@ export const ru: PartialDictionary = {
       applied: "Изменения применены",
     },
     tabs: {
+      board: "Доска",
       overview: "Обзор",
       gifts: "Подарки",
       reservations: "Брони",

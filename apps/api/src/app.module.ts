@@ -21,6 +21,7 @@ import { RemindersModule } from "./modules/reminders/reminders.module";
 import { ReservationsModule } from "./modules/reservations/reservations.module";
 import { SecretSantaModule } from "./modules/secret-santa/secret-santa.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
+import { StorageModule } from "./modules/storage/storage.module";
 import { UploadsModule } from "./modules/uploads/uploads.module";
 
 @Module({
@@ -29,6 +30,7 @@ import { UploadsModule } from "./modules/uploads/uploads.module";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     PermissionsModule,
+    StorageModule,
     MailModule,
     ProfilesModule,
     HealthModule,

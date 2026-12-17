@@ -1,5 +1,6 @@
 import { ApiError, type GatherlyClient } from "@gatherly/api-client";
 import { browserApi } from "@/lib/api";
+import { supabaseEnv } from "@/lib/env";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { BackendError, type StudioBackend } from "./backend";
 
@@ -111,5 +112,56 @@ export function liveBackend(experienceId: string, client: GatherlyClient = brows
       if (error) throw new BackendError("UNKNOWN", error.message);
       return ticket.publicUrl;
     },
+
+    getVision: () => call(() => client.vision.get(id)),
+    createVisionCategory: (body) => call(() => client.vision.createCategory(id, body)),
+    updateVisionCategory: (categoryId, body) => call(() => client.vision.updateCategory(id, categoryId, body)),
+    removeVisionCategory: (categoryId) => call(() => client.vision.removeCategory(id, categoryId)),
+    reorderVisionCategories: (orderedIds) => call(() => client.vision.reorderCategories(id, orderedIds)),
+    uploadVisionImage: async (categoryId, upload, onProgress) => {
+      const ticket = await call(() =>
+        client.vision.signUpload(id, { categoryId, fileName: upload.fileName, mimeType: upload.mimeType, sizeBytes: upload.file.size }),
+      );
+      await putWithProgress(ticket.signedUrl, upload.file, upload.mimeType, onProgress);
+      return call(() =>
+        client.vision.confirmImage(id, categoryId, {
+          path: ticket.path,
+          mimeType: upload.mimeType,
+          sizeBytes: upload.file.size,
+          width: upload.width,
+          height: upload.height,
+          caption: upload.caption ?? "",
+          replaceImageId: upload.replaceImageId ?? null,
+        }),
+      );
+    },
+    updateVisionImage: (imageId, caption) => call(() => client.vision.updateImage(id, imageId, caption)),
+    removeVisionImage: (imageId) => call(() => client.vision.removeImage(id, imageId)),
+    reorderVisionImages: (categoryId, orderedIds) => call(() => client.vision.reorderImages(id, categoryId, orderedIds)),
   };
+}
+
+/** XHR instead of fetch so the UI can show real upload progress. */
+function putWithProgress(url: string, file: Blob, contentType: string, onProgress?: (fraction: number) => void) {
+  const anonKey = supabaseEnv()?.key;
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("content-type", contentType);
+    xhr.setRequestHeader("x-upsert", "false");
+    if (anonKey) xhr.setRequestHeader("apikey", anonKey);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(1);
+        resolve();
+      } else {
+        reject(new BackendError("UNKNOWN", `UPLOAD_${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new BackendError("UNAVAILABLE"));
+    xhr.send(file);
+  });
 }

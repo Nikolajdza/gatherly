@@ -74,7 +74,39 @@ export type ExperienceDetail = ExperienceSummary & {
   themeConfig: Record<string, unknown>;
   items: PublicItem[];
   memberCount: number;
+  /** Present for vision boards only. */
+  vision?: VisionBoardView | null;
 };
+
+export type VisionImage = {
+  id: string;
+  categoryId: string;
+  caption: string;
+  position: number;
+  /** Changes whenever the underlying file changes (replace); stable across signed URL refreshes. */
+  version: string;
+  /** Short-lived signed URL; null when storage is unavailable. */
+  url: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  createdAt: string;
+};
+
+export type VisionCategory = {
+  id: string;
+  title: string;
+  description: string;
+  position: number;
+  images: VisionImage[];
+};
+
+export type VisionBoardView = {
+  categories: VisionCategory[];
+};
+
+export type VisionUploadTicket = UploadTicket & { categoryId: string };
 
 export type MemberRecord = {
   id: string;

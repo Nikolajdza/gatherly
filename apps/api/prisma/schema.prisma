@@ -12,6 +12,7 @@ enum ExperienceType {
   gift_registry
   secret_santa
   task_list
+  vision_board
 
   @@map("experience_type")
 }
@@ -136,6 +137,7 @@ model Profile {
   aiImports        AiImport[]
   aiUsage          AiUsage[]
   attachments      Attachment[]
+  visionImages     VisionBoardImage[]
 
   @@map("profiles")
 }
@@ -169,6 +171,8 @@ model Experience {
   draw          SecretSantaDraw?
   aiImports     AiImport[]
   notifications Notification[]
+  visionCategories VisionBoardCategory[]
+  visionImages     VisionBoardImage[]
 
   @@index([ownerId])
   @@index([type, template])
@@ -436,6 +440,46 @@ model AiUsage {
 
   @@index([userId, createdAt])
   @@map("ai_usage")
+}
+
+model VisionBoardCategory {
+  id           String   @id @default(uuid()) @db.Uuid
+  experienceId String   @map("experience_id") @db.Uuid
+  title        String
+  description  String   @default("")
+  position     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  experience Experience         @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  images     VisionBoardImage[]
+
+  @@index([experienceId, position])
+  @@map("vision_board_categories")
+}
+
+model VisionBoardImage {
+  id           String   @id @default(uuid()) @db.Uuid
+  categoryId   String   @map("category_id") @db.Uuid
+  experienceId String   @map("experience_id") @db.Uuid
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  bucket       String
+  storagePath  String   @unique @map("storage_path")
+  caption      String   @default("")
+  position     Int      @default(0)
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  category   VisionBoardCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  experience Experience          @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  uploadedBy Profile             @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([categoryId, position])
+  @@index([experienceId])
+  @@map("vision_board_images")
 }
 
 model Notification {

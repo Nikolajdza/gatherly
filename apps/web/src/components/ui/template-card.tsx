@@ -12,6 +12,8 @@ import {
   Heart,
   HeartHandshake,
   House,
+  Images,
+  LayoutGrid,
   ListTodo,
   PartyPopper,
   Plane,
@@ -44,6 +46,8 @@ const icons: Record<string, LucideIcon> = {
   travel: Plane,
   "housewarming-planner": Truck,
   party: PartyPopper,
+  "desire-map": LayoutGrid,
+  "vision-custom": Images,
 };
 
 export function templateIcon(id: string) {

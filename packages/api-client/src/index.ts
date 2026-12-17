@@ -26,6 +26,10 @@ import type {
   SecretSantaView,
   TaskRecord,
   UploadTicket,
+  VisionBoardView,
+  VisionImageConfirmInput,
+  VisionUploadSignInput,
+  VisionUploadTicket,
 } from "@gatherly/shared";
 
 export class ApiError extends Error {
@@ -219,6 +223,34 @@ export class GatherlyClient {
     checklist: (body: AiTarget & { prompt: string }) =>
       this.post<{ items: ChecklistSuggestion[] }>("/ai/checklist", body),
     tidyTasks: (body: AiTarget) => this.post<TaskTidyResult>("/ai/tidy-tasks", body),
+  };
+
+  vision = {
+    get: (experienceId: string) => this.request<VisionBoardView>(`/experiences/${experienceId}/vision`),
+    createCategory: (experienceId: string, body: { title: string; description?: string }) =>
+      this.post<VisionBoardView>(`/experiences/${experienceId}/vision/categories`, body),
+    updateCategory: (experienceId: string, categoryId: string, body: { title?: string; description?: string }) =>
+      this.request<VisionBoardView>(`/experiences/${experienceId}/vision/categories/${categoryId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    removeCategory: (experienceId: string, categoryId: string) =>
+      this.request<VisionBoardView>(`/experiences/${experienceId}/vision/categories/${categoryId}`, { method: "DELETE" }),
+    reorderCategories: (experienceId: string, orderedIds: string[]) =>
+      this.post<VisionBoardView>(`/experiences/${experienceId}/vision/categories/reorder`, { orderedIds }),
+    signUpload: (experienceId: string, body: VisionUploadSignInput) =>
+      this.post<VisionUploadTicket>(`/experiences/${experienceId}/vision/uploads`, body),
+    confirmImage: (experienceId: string, categoryId: string, body: Partial<VisionImageConfirmInput> & Pick<VisionImageConfirmInput, "path" | "mimeType" | "sizeBytes">) =>
+      this.post<VisionBoardView>(`/experiences/${experienceId}/vision/categories/${categoryId}/images`, body),
+    reorderImages: (experienceId: string, categoryId: string, orderedIds: string[]) =>
+      this.post<VisionBoardView>(`/experiences/${experienceId}/vision/categories/${categoryId}/images/reorder`, { orderedIds }),
+    updateImage: (experienceId: string, imageId: string, caption: string) =>
+      this.request<VisionBoardView>(`/experiences/${experienceId}/vision/images/${imageId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ caption }),
+      }),
+    removeImage: (experienceId: string, imageId: string) =>
+      this.request<VisionBoardView>(`/experiences/${experienceId}/vision/images/${imageId}`, { method: "DELETE" }),
   };
 
   uploads = {

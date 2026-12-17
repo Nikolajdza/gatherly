@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const experienceTypes = ["gift_registry", "secret_santa", "task_list"] as const;
+export const experienceTypes = ["gift_registry", "secret_santa", "task_list", "vision_board"] as const;
 export const visibilities = ["private", "unlisted", "public", "invite_only"] as const;
 export const experienceStatuses = ["draft", "active", "archived"] as const;
 export const memberRoles = ["owner", "editor", "participant", "viewer"] as const;
@@ -132,6 +132,11 @@ export const taskListConfigSchema = z.object({
   notes: optionalText(2000),
 });
 
+export const visionBoardConfigSchema = z.object({
+  version: z.literal(1).default(1),
+  columns: z.number().int().min(1).max(4).default(3),
+});
+
 export const templateConfigSchemas = {
   "baby-shower": babyShowerConfigSchema,
   birthday: birthdayConfigSchema,
@@ -149,6 +154,8 @@ export const templateConfigSchemas = {
   travel: taskListConfigSchema,
   "housewarming-planner": taskListConfigSchema,
   party: taskListConfigSchema,
+  "desire-map": visionBoardConfigSchema,
+  "vision-custom": visionBoardConfigSchema,
 } as const;
 
 export type TemplateId = keyof typeof templateConfigSchemas;
@@ -211,6 +218,8 @@ export const createExperienceSchema = z.object({
   coverImageUrl: httpUrlSchema.nullable().optional(),
   config: z.record(z.unknown()).default({}),
   themeConfig: themeConfigSchema.partial().optional(),
+  /** Language used for seeded content such as default vision board categories. */
+  locale: z.string().trim().min(2).max(10).optional(),
 });
 
 export const updateExperienceSchema = z
@@ -379,6 +388,48 @@ export const signUploadSchema = z.object({
   experienceId: z.string().uuid().nullable().optional(),
 });
 
+export const visionImageMimeTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+export const VISION_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const VISION_IMAGES_PER_CATEGORY = 24;
+export const VISION_CATEGORIES_PER_BOARD = 24;
+
+export const visionCategoryInputSchema = z.object({
+  title: text(80),
+  description: optionalText(500),
+});
+
+export const visionCategoryPatchSchema = z
+  .object({
+    title: text(80).optional(),
+    description: z.string().trim().max(500).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "No changes.");
+
+export const visionUploadSignSchema = z.object({
+  categoryId: z.string().uuid(),
+  fileName: z.string().trim().min(1).max(180),
+  mimeType: z.enum(visionImageMimeTypes),
+  sizeBytes: z.number().int().positive().max(VISION_IMAGE_MAX_BYTES),
+});
+
+export const visionImageConfirmSchema = z.object({
+  path: z.string().trim().min(1).max(400),
+  mimeType: z.enum(visionImageMimeTypes),
+  sizeBytes: z.number().int().positive().max(VISION_IMAGE_MAX_BYTES),
+  width: z.number().int().positive().max(20000).nullable().optional(),
+  height: z.number().int().positive().max(20000).nullable().optional(),
+  caption: optionalText(200),
+  replaceImageId: z.string().uuid().nullable().optional(),
+});
+
+export const visionImagePatchSchema = z.object({
+  caption: z.string().trim().max(200),
+});
+
+export type VisionCategoryInput = z.infer<typeof visionCategoryInputSchema>;
+export type VisionCategoryPatch = z.infer<typeof visionCategoryPatchSchema>;
+export type VisionUploadSignInput = z.infer<typeof visionUploadSignSchema>;
+export type VisionImageConfirmInput = z.infer<typeof visionImageConfirmSchema>;
 export type ItemInput = z.infer<typeof itemInputSchema>;
 export type CreateExperienceInput = z.infer<typeof createExperienceSchema>;
 export type UpdateExperienceInput = z.infer<typeof updateExperienceSchema>;

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import {
+  defaultVisionCategories,
   FREE_ACTIVE_EXPERIENCE_LIMIT,
   getTemplate,
   parseTemplateConfig,
@@ -13,6 +14,7 @@ import {
 import { fromDateOnly, rethrowKnown, toJson } from "../../common/http";
 import { PrismaService } from "../../database/prisma.service";
 import { PermissionsService } from "../permissions/permissions.service";
+import { VisionBoardsService } from "../vision-boards/vision-boards.service";
 import { canReadExperience, presentDetail, presentSummary, type StoredExperience, type StoredItem } from "./experience.presenter";
 
 const detailInclude = {
@@ -32,6 +34,7 @@ export class ExperiencesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly permissions: PermissionsService,
+    private readonly vision: VisionBoardsService,
   ) {}
 
   async list(userId: string) {
@@ -75,6 +78,7 @@ export class ExperiencesService {
 
     const slug = await this.uniqueSlug(input.title);
     const santa = template.type === "secret_santa" ? readSanta(config) : null;
+    const visionSeeds = template.type === "vision_board" ? defaultVisionCategories(template.id, input.locale) : [];
 
     const created = await this.prisma.experience.create({
       data: {
@@ -107,11 +111,14 @@ export class ExperiencesService {
               },
             }
           : undefined,
+        visionCategories: visionSeeds.length
+          ? { create: visionSeeds.map((seed, position) => ({ ...seed, position })) }
+          : undefined,
       },
       include: detailInclude,
     });
 
-    return presentDetail(created, "owner", userId, created._count.members);
+    return this.withVision(presentDetail(created, "owner", userId, created._count.members));
   }
 
   async getForMember(id: string, userId: string) {
@@ -120,7 +127,7 @@ export class ExperiencesService {
     if (!canReadExperience(loaded, member.role)) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "Experience not found." });
     }
-    return presentDetail(loaded, member.role, userId, loaded._count.members);
+    return this.withVision(presentDetail(loaded, member.role, userId, loaded._count.members));
   }
 
   async getBySlug(slug: string, userId?: string) {
@@ -130,7 +137,7 @@ export class ExperiencesService {
     if (!canReadExperience(experience, member?.role ?? null)) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "Experience not found." });
     }
-    return presentDetail(experience, member?.role ?? null, userId ?? null, experience._count.members);
+    return this.withVision(presentDetail(experience, member?.role ?? null, userId ?? null, experience._count.members));
   }
 
   async update(id: string, userId: string, input: UpdateExperienceInput) {
@@ -179,8 +186,15 @@ export class ExperiencesService {
 
   async remove(id: string, userId: string) {
     await this.permissions.requireRole(id, userId, ["owner"]);
+    const visionFiles = await this.vision.storagePathsFor(id);
     await this.prisma.experience.delete({ where: { id } });
+    await this.vision.purgeFiles(visionFiles);
     return { deleted: true as const };
+  }
+
+  private async withVision<T extends { id: string; type: string }>(detail: T) {
+    if (detail.type !== "vision_board") return detail;
+    return { ...detail, vision: await this.vision.view(detail.id) };
   }
 
   async load(id: string) {

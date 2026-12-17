@@ -177,7 +177,7 @@ export const fr: PartialDictionary = {
       adminView: "Espace d'administration",
     },
   },
-  kinds: { gift_registry: "Cadeaux", secret_santa: "Événement", task_list: "Liste" },
+  kinds: { gift_registry: "Cadeaux", secret_santa: "Événement", task_list: "Liste", vision_board: "Carte des désirs" },
   templates: {
     "baby-shower": "Baby shower",
     birthday: "Anniversaire",
@@ -195,6 +195,8 @@ export const fr: PartialDictionary = {
     travel: "Checklist de voyage",
     "housewarming-planner": "Organisateur de déménagement",
     party: "Organisateur de fête",
+    "desire-map": "Carte des désirs 3×3",
+    "vision-custom": "Tableau de vision libre",
   },
   templateBlurbs: {
     "baby-shower": "Une liste douce et tendre pour accueillir bébé — avec compte à rebours, parents et catégories de cadeaux.",
@@ -350,6 +352,7 @@ export const fr: PartialDictionary = {
       applied: "Modifications appliquées",
     },
     tabs: {
+      board: "Tableau",
       overview: "Vue d'ensemble",
       gifts: "Cadeaux",
       reservations: "Réservations",

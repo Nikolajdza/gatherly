@@ -1,4 +1,4 @@
-import { DrawError, drawAssignments, type PublicItem, type SecretSantaView, type ThemeConfig } from "@gatherly/shared";
+import { DrawError, drawAssignments, type PublicItem, type SecretSantaView, type ThemeConfig, type VisionBoardView } from "@gatherly/shared";
 import type { DemoTemplate } from "@/lib/template-media";
 import { BackendError, type StudioBackend } from "./backend";
 import {
@@ -424,12 +424,102 @@ export function demoBackend(template: DemoTemplate): StudioBackend {
     },
     uploadCover: async (file) => {
       if (file.size > 1_500_000) return null;
-      return new Promise<string | null>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
-        reader.onerror = () => resolve(null);
-        reader.readAsDataURL(file);
+      return readDataUrl(file);
+    },
+
+    getVision: () => read((current) => visionOf(current)),
+    createVisionCategory: (body) =>
+      mutate((draft) => {
+        const board = visionOf(draft);
+        board.categories.push({ id: demoId("cat"), title: body.title, description: body.description ?? "", position: board.categories.length, images: [] });
+        return board;
+      }),
+    updateVisionCategory: (categoryId, body) =>
+      mutate((draft) => {
+        const category = findCategory(draft, categoryId);
+        if (body.title !== undefined) category.title = body.title;
+        if (body.description !== undefined) category.description = body.description;
+        return visionOf(draft);
+      }),
+    removeVisionCategory: (categoryId) =>
+      mutate((draft) => {
+        const board = visionOf(draft);
+        board.categories = board.categories.filter((category) => category.id !== categoryId);
+        return board;
+      }),
+    reorderVisionCategories: (orderedIds) =>
+      mutate((draft) => {
+        const board = visionOf(draft);
+        board.categories = orderedIds.map((id, position) => ({ ...findCategory(draft, id), position }));
+        return board;
+      }),
+    uploadVisionImage: async (categoryId, upload, onProgress) => {
+      onProgress?.(0.4);
+      const url = await readDataUrl(upload.file);
+      if (!url) throw new BackendError("UNKNOWN", "UPLOAD_FAILED");
+      onProgress?.(1);
+      return mutate((draft) => {
+        const category = findCategory(draft, categoryId);
+        const image = {
+          id: demoId("img"),
+          categoryId,
+          caption: upload.caption ?? "",
+          position: category.images.length,
+          version: demoId("v"),
+          url,
+          mimeType: upload.mimeType,
+          sizeBytes: upload.file.size,
+          width: upload.width,
+          height: upload.height,
+          createdAt: new Date().toISOString(),
+        };
+        const replaced = category.images.findIndex((entry) => entry.id === upload.replaceImageId);
+        if (replaced >= 0) category.images[replaced] = { ...image, id: category.images[replaced]!.id, caption: category.images[replaced]!.caption, position: replaced };
+        else category.images.push(image);
+        return visionOf(draft);
       });
     },
+    updateVisionImage: (imageId, caption) =>
+      mutate((draft) => {
+        for (const category of visionOf(draft).categories) {
+          const image = category.images.find((entry) => entry.id === imageId);
+          if (image) image.caption = caption;
+        }
+        return visionOf(draft);
+      }),
+    removeVisionImage: (imageId) =>
+      mutate((draft) => {
+        for (const category of visionOf(draft).categories) category.images = category.images.filter((entry) => entry.id !== imageId);
+        return visionOf(draft);
+      }),
+    reorderVisionImages: (categoryId, orderedIds) =>
+      mutate((draft) => {
+        const category = findCategory(draft, categoryId);
+        category.images = orderedIds
+          .map((id) => category.images.find((entry) => entry.id === id))
+          .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+          .map((entry, position) => ({ ...entry, position }));
+        return visionOf(draft);
+      }),
   };
+}
+
+function visionOf(state: DemoState): VisionBoardView {
+  if (!state.experience.vision) state.experience.vision = { categories: [] };
+  return state.experience.vision;
+}
+
+function findCategory(state: DemoState, categoryId: string) {
+  const category = visionOf(state).categories.find((entry) => entry.id === categoryId);
+  if (!category) throw new BackendError("UNKNOWN", "Category not found.");
+  return category;
+}
+
+function readDataUrl(file: Blob) {
+  return new Promise<string | null>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
 }

@@ -21,6 +21,8 @@ alter table attachments enable row level security;
 alter table ai_imports enable row level security;
 alter table ai_usage enable row level security;
 alter table notifications enable row level security;
+alter table vision_board_categories enable row level security;
+alter table vision_board_images enable row level security;
 
 do $$
 begin

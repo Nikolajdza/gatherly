@@ -15,6 +15,8 @@ export const templateImages: Record<string, string> = {
   travel: "/images/lists.jpg",
   "housewarming-planner": "/images/housewarming.jpg",
   party: "/images/birthday.jpg",
+  "desire-map": "/images/together.jpg",
+  "vision-custom": "/images/auth.jpg",
 };
 
 export const coverLibrary = [
@@ -37,7 +39,7 @@ export function coversForTemplate(template: string) {
   return [preferred, ...coverLibrary.filter((src) => src !== preferred)];
 }
 
-export const demoTemplates = ["baby-shower", "wedding", "birthday", "secret-santa", "travel"] as const;
+export const demoTemplates = ["baby-shower", "wedding", "birthday", "secret-santa", "travel", "desire-map"] as const;
 export type DemoTemplate = (typeof demoTemplates)[number];
 
 export function isDemoTemplate(value: string): value is DemoTemplate {

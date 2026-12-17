@@ -1,6 +1,8 @@
 import {
+  defaultVisionCategories,
   getTemplate,
   resolveTheme,
+  type VisionCategory,
   type ExperienceDetail,
   type InviteRecord,
   type MemberRecord,
@@ -291,6 +293,53 @@ export function seedDemo(template: DemoTemplate): DemoState {
           eventDate: isoDays(14),
           memberCount: people.length,
           config: { version: 1, listKind: "travel", notes: "Ten days by the sea — everything we need, ticked off together." },
+        }),
+      };
+    }
+    case "desire-map": {
+      const people = members([["You", "owner"]]);
+      const photos: Record<number, Array<[string, string]>> = {
+        2: [["/images/wedding.jpg", "Our wedding day"], ["/images/anniversary.jpg", "Ten more years like this"]],
+        3: [["/images/together.jpg", "Sunday lunches with everyone"]],
+        4: [["/images/auth.jpg", "Slow mornings, calm mind"]],
+        5: [["/images/baby-shower.jpg", "A little one"], ["/images/birthday.jpg", "Painting again"]],
+        8: [["/images/lists.jpg", "Montenegro coast road trip"], ["/images/housewarming.jpg", "A house by the sea"]],
+      };
+      const categories: VisionCategory[] = defaultVisionCategories("desire-map", "en").map((seed, index) => {
+        const id = `cat-${index + 1}`;
+        return {
+          id,
+          title: seed.title,
+          description: seed.description,
+          position: index,
+          images: (photos[index] ?? []).map(([url, caption], position) => ({
+            id: `img-${index + 1}-${position + 1}`,
+            categoryId: id,
+            caption,
+            position,
+            version: url,
+            url,
+            mimeType: "image/jpeg",
+            sizeBytes: 0,
+            width: null,
+            height: null,
+            createdAt: new Date().toISOString(),
+          })),
+        };
+      });
+      return {
+        version: 2,
+        members: people,
+        invites: [],
+        santa: null,
+        tasks: [],
+        experience: base(template, {
+          title: "Our 2027 desire map",
+          description: "Everything we want to grow into this year — one photo at a time.",
+          visibility: "private",
+          memberCount: people.length,
+          config: { version: 1, columns: 3 },
+          vision: { categories },
         }),
       };
     }

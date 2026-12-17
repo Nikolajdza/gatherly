@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Gift,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   Lock,
   Palette,
@@ -21,6 +22,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { BackendError, canManage, type StudioBackend } from "@/lib/studio/backend";
 import { coverFor } from "@/lib/template-media";
+import { BoardTab } from "./tab-board";
 import { DesignTab } from "./tab-design";
 import { GiftsTab } from "./tab-gifts";
 import { OverviewTab } from "./tab-overview";
@@ -31,7 +33,7 @@ import { SettingsTab } from "./tab-settings";
 import { ShareTab } from "./tab-share";
 import { TasksTab } from "./tab-tasks";
 
-export type TabId = "overview" | "gifts" | "reservations" | "santa" | "tasks" | "people" | "design" | "share" | "settings";
+export type TabId = "board" | "overview" | "gifts" | "reservations" | "santa" | "tasks" | "people" | "design" | "share" | "settings";
 
 export type StudioContext = {
   locale: Locale;
@@ -50,6 +52,7 @@ export type StudioContext = {
 };
 
 const icons: Record<TabId, React.ReactNode> = {
+  board: <LayoutGrid size={16} />,
   overview: <LayoutDashboard size={16} />,
   gifts: <Gift size={16} />,
   reservations: <CalendarCheck size={16} />,
@@ -62,6 +65,9 @@ const icons: Record<TabId, React.ReactNode> = {
 };
 
 function tabsFor(experience: ExperienceDetail, manage: boolean): TabId[] {
+  if (experience.type === "vision_board") {
+    return manage ? ["board", "people", "design", "share", "settings"] : ["board", "share"];
+  }
   const middle: TabId[] =
     experience.type === "gift_registry" ? ["gifts", "reservations"] : experience.type === "secret_santa" ? ["santa"] : ["tasks"];
   if (!manage) return ["overview", ...middle, "share"];
@@ -172,7 +178,7 @@ export function Studio({
   }
 
   const tabs = tabsFor(experience, context.canManage);
-  const active = tabs.includes(tab) ? tab : "overview";
+  const active = tabs.includes(tab) ? tab : tabs[0]!;
   const templateName = t.templates[experience.template as keyof Dictionary["templates"]] ?? experience.template;
 
   return (
@@ -207,6 +213,7 @@ export function Studio({
       </div>
 
       <div role="tabpanel">
+        {active === "board" ? <BoardTab ctx={context} /> : null}
         {active === "overview" ? <OverviewTab ctx={context} /> : null}
         {active === "gifts" ? <GiftsTab ctx={context} /> : null}
         {active === "reservations" ? <ReservationsTab ctx={context} /> : null}

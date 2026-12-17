@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { BadRequestException, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { createClient } from "@supabase/supabase-js";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { PermissionsService } from "../permissions/permissions.service";
+import { StorageService } from "../storage/storage.service";
 
 const buckets = {
   avatar: "avatars",
@@ -16,6 +16,7 @@ export class UploadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly permissions: PermissionsService,
+    private readonly storage: StorageService,
   ) {}
 
   async sign(
@@ -35,23 +36,9 @@ export class UploadsService {
       await this.permissions.requireRole(input.experienceId, userId, ["owner", "editor"]);
     }
 
-    const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
-      throw new ServiceUnavailableException({
-        code: "STORAGE_NOT_CONFIGURED",
-        message: "File storage is not configured.",
-      });
-    }
-
     const bucket = buckets[input.kind];
-    const safeName = input.fileName.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "") || "image";
-    const path = `${userId}/${randomBytes(8).toString("hex")}-${safeName}`;
-    const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const signed = await supabase.storage.from(bucket).createSignedUploadUrl(path);
-    if (signed.error || !signed.data) {
-      throw new ServiceUnavailableException({ code: "UPLOAD_FAILED", message: "Could not prepare the upload." });
-    }
+    const path = `${userId}/${randomBytes(8).toString("hex")}-${safeFileName(input.fileName)}`;
+    const signed = await this.storage.signUpload(bucket, path);
 
     await this.prisma.attachment.create({
       data: {
@@ -66,13 +53,16 @@ export class UploadsService {
     });
 
     const isPublic = bucket !== "attachments";
-    const publicUrl = isPublic ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : null;
     return {
       bucket,
       path,
-      token: signed.data.token,
-      signedUrl: signed.data.signedUrl,
-      publicUrl,
+      token: signed.token,
+      signedUrl: signed.signedUrl,
+      publicUrl: isPublic ? this.storage.publicUrl(bucket, path) : null,
     };
   }
+}
+
+export function safeFileName(fileName: string) {
+  return fileName.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "").slice(-80) || "image";
 }

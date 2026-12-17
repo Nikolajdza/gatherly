@@ -2,6 +2,7 @@
 
 import {
   createExperienceSchema,
+  defaultVisionCategories,
   experienceTypes,
   getTemplate,
   parseTemplateConfig,
@@ -30,6 +31,11 @@ function isTemplateId(value: string | null): value is TemplateId {
   return Boolean(value && getTemplate(value));
 }
 
+/** Vision boards are personal, so they start private; everything else is shared by link. */
+function defaultVisibility(id: string): Visibility {
+  return getTemplate(id)?.type === "vision_board" ? "private" : "unlisted";
+}
+
 export function ExperienceWizard({ locale, dictionary: t }: { locale: Locale; dictionary: Dictionary }) {
   const search = useSearchParams();
   const initial = search.get("template");
@@ -41,7 +47,7 @@ export function ExperienceWizard({ locale, dictionary: t }: { locale: Locale; di
   const [values, setValues] = useState<FieldValues>(() => valuesFromConfig(isTemplateId(initial) ? initial : "baby-shower", {}));
   const [theme, setTheme] = useState<ThemeConfig>(() => resolveTheme(isTemplateId(initial) ? initial : "baby-shower"));
   const [cover, setCover] = useState<string | null>(null);
-  const [visibility, setVisibility] = useState<Visibility>("unlisted");
+  const [visibility, setVisibility] = useState<Visibility>(() => defaultVisibility(isTemplateId(initial) ? initial : "baby-shower"));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const template = getTemplate(templateId)!;
@@ -51,6 +57,7 @@ export function ExperienceWizard({ locale, dictionary: t }: { locale: Locale; di
     setValues(valuesFromConfig(id, {}));
     setTheme(resolveTheme(id));
     setCover(null);
+    setVisibility(defaultVisibility(id));
   }
 
   const config = useMemo(() => configFromValues(templateId, template.type, values), [templateId, template.type, values]);
@@ -78,7 +85,18 @@ export function ExperienceWizard({ locale, dictionary: t }: { locale: Locale; di
     themeConfig: theme,
     items: [],
     memberCount: 1,
-  }), [config, cover, description, t.templates, template.type, templateId, theme, title, values, visibility]);
+    vision:
+      template.type === "vision_board"
+        ? {
+            categories: defaultVisionCategories(templateId, locale).map((seed, position) => ({
+              id: `preview-${position}`,
+              ...seed,
+              position,
+              images: [],
+            })),
+          }
+        : null,
+  }), [config, cover, description, locale, t.templates, template.type, templateId, theme, title, values, visibility]);
 
   function validateDetails() {
     try {
@@ -117,6 +135,7 @@ export function ExperienceWizard({ locale, dictionary: t }: { locale: Locale; di
       coverImageUrl,
       config,
       themeConfig: theme,
+      locale,
     });
     if (!parsed.success) {
       setError(t.common.required);

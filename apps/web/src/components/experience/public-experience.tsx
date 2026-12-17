@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gift,
   HandCoins,
+  Image as ImageIcon,
   LayoutDashboard,
   Lock,
   Share2,
@@ -19,6 +20,7 @@ import { Countdown } from "@/components/experience/countdown";
 import { Decorations } from "@/components/experience/decorations";
 import { LanguageMenu } from "@/components/language-menu";
 import { Sheet } from "@/components/ui/sheet";
+import { VisionBoard } from "@/components/vision/vision-board";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatPrice, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -136,6 +138,9 @@ export function PublicExperience({ locale, t, experience: initial, backend, sign
             {experience.type === "gift_registry" ? (
               <span className="xp-chip"><Gift size={16} /> {experience.items.length} · {reservedCount} {p.reserved.toLowerCase()}</span>
             ) : null}
+            {experience.type === "vision_board" && experience.vision ? (
+              <span className="xp-chip"><ImageIcon size={16} /> {experience.vision.categories.reduce((sum, category) => sum + category.images.length, 0)} {t.vision.photos}</span>
+            ) : null}
             {experience.type === "secret_santa" && santa ? (
               <span className="xp-chip"><Users size={16} /> {santa.participants.length} {p.santaParticipants}</span>
             ) : null}
@@ -235,6 +240,17 @@ export function PublicExperience({ locale, t, experience: initial, backend, sign
 
       {experience.type === "task_list" ? (
         <TasksPanel t={t} tasks={tasks} backend={backend} preview={preview} onChange={setTasks} />
+      ) : null}
+
+      {experience.type === "vision_board" ? (
+        <section className="xp-section xp-board" id="board" style={{ paddingTop: welcome ? 0 : undefined }}>
+          <VisionBoard t={t} board={experience.vision ?? { categories: [] }} editable={false} />
+          {adminHref && !preview ? (
+            <div style={{ marginTop: 24 }}>
+              <Link className="t-btn t-btn-primary" href={`${adminHref}#board`}><LayoutDashboard size={16} /> {t.vision.addPhotos}</Link>
+            </div>
+          ) : null}
+        </section>
       ) : null}
 
       <footer className="xp-footer">

@@ -1,3 +1,4 @@
+import { getTemplate } from "@gatherly/shared";
 import { ArrowRight, Eye, LayoutDashboard } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -23,11 +24,11 @@ export default async function DemoIndexPage({ params }: { params: Promise<{ loca
       <PageHero eyebrow={p.eyebrow} title={p.title} lede={p.lede} />
       <section className="container" style={{ paddingBottom: 80 }}>
         <div className="showcase" style={{ marginTop: 0 }}>
-          {demoTemplates.map((id, index) => (
-            <article className={`show-card ${index < 2 ? "span-6" : "span-4"}`} key={id}>
-              <Image src={templateImages[id] ?? "/images/hero.jpg"} alt="" fill sizes="(min-width: 920px) 50vw, 100vw" />
+          {demoTemplates.map((id) => (
+            <article className="show-card span-4" key={id}>
+              <Image src={templateImages[id] ?? "/images/hero.jpg"} alt="" fill sizes="(min-width: 920px) 33vw, 100vw" />
               <div className="show-body">
-                <span className="badge">{t.kinds[id === "secret-santa" ? "secret_santa" : id === "travel" ? "task_list" : "gift_registry"]}</span>
+                <span className="badge">{t.kinds[getTemplate(id)?.type ?? "gift_registry"]}</span>
                 <h3 className="serif h3">{t.templates[id]}</h3>
                 <p>{t.templateBlurbs[id]}</p>
                 <div className="show-links">

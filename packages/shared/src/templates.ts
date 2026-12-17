@@ -80,7 +80,48 @@ export const templates: TemplateDefinition[] = [
   { id: "travel", type: "task_list", preset: "celebration", templateVersion: 1 },
   { id: "housewarming-planner", type: "task_list", preset: "celebration", templateVersion: 1 },
   { id: "party", type: "task_list", preset: "celebration", templateVersion: 1 },
+  { id: "desire-map", type: "vision_board", preset: "blush", templateVersion: 1 },
+  { id: "vision-custom", type: "vision_board", preset: "ivory", templateVersion: 1 },
 ];
+
+type SeedCategory = { title: string; description: string };
+
+/**
+ * Classic 3x3 desire map, read row by row (top-left to bottom-right). These are only
+ * defaults seeded into a new board; users can rename, add, delete and reorder freely.
+ */
+const desireMapCategories: Record<string, SeedCategory[]> = {
+  en: [
+    { title: "Wealth", description: "Money, abundance and the comfort you want to feel." },
+    { title: "Fame & Achievements", description: "Recognition, milestones and what you want to be known for." },
+    { title: "Love & Marriage", description: "Partnership, romance and the relationship you dream of." },
+    { title: "Family & Health", description: "Energy, wellbeing and the people closest to you." },
+    { title: "Me & Beauty", description: "You at the center — how you want to look, feel and live." },
+    { title: "Children & Creativity", description: "Kids, projects and everything you want to create." },
+    { title: "Knowledge & Education", description: "Skills, books, courses and personal growth." },
+    { title: "Career & Work", description: "Your work, business and professional path." },
+    { title: "Travel, Friends & Support", description: "Places to see, friends and the people who help you." },
+  ],
+  sr: [
+    { title: "Bogatstvo", description: "Novac, izobilje i komfor koji želiš da osećaš." },
+    { title: "Slava i uspesi", description: "Priznanja, prekretnice i ono po čemu želiš da budeš poznat/a." },
+    { title: "Ljubav i brak", description: "Partnerstvo, romantika i odnos o kom sanjaš." },
+    { title: "Porodica i zdravlje", description: "Energija, dobro zdravlje i najbliži ljudi." },
+    { title: "Ja i lepota", description: "Ti u centru — kako želiš da izgledaš, se osećaš i živiš." },
+    { title: "Deca i kreativnost", description: "Deca, projekti i sve što želiš da stvoriš." },
+    { title: "Znanje i obrazovanje", description: "Veštine, knjige, kursevi i lični rast." },
+    { title: "Karijera i posao", description: "Tvoj posao, biznis i profesionalni put." },
+    { title: "Putovanja, prijatelji i podrška", description: "Mesta koja želiš da vidiš, prijatelji i ljudi koji ti pomažu." },
+  ],
+};
+
+/** Categories a new board starts with. Empty for templates without defaults. */
+export function defaultVisionCategories(templateId: string, locale?: string | null): SeedCategory[] {
+  if (templateId !== "desire-map") return [];
+  const language = (locale ?? "en").slice(0, 2).toLowerCase();
+  const seeds = desireMapCategories[language] ?? desireMapCategories.en ?? [];
+  return seeds.map((category) => ({ ...category }));
+}
 
 export function getTemplate(id: string): TemplateDefinition | undefined {
   return templates.find((template) => template.id === id);
@@ -101,6 +142,8 @@ const templateAtmosphere: Record<string, Partial<ThemeConfig>> = {
   shopping: { font: "sans", decorative: "none", radius: "md", card: "outlined" },
   grocery: { font: "sans", decorative: "none", radius: "md", card: "soft", primary: "#2f5d50", accent: "#7aa874" },
   party: { font: "display", decorative: "confetti", radius: "lg", card: "elevated" },
+  "desire-map": { font: "serif", decorative: "botanical", radius: "lg", card: "soft", primary: "#7a4a5e", accent: "#d9a46b", background: "#fbf6f2" },
+  "vision-custom": { font: "serif", decorative: "none", radius: "lg", card: "soft", primary: "#3f342b", accent: "#c08a5a" },
 };
 
 export function resolveTheme(templateId: string, overrides?: Partial<ThemeConfig>): ThemeConfig {

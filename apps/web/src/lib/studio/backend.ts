@@ -18,7 +18,18 @@ import type {
   TaskInput,
   TaskRecord,
   UpdateExperienceInput,
+  VisionBoardView,
 } from "@gatherly/shared";
+
+export type VisionUpload = {
+  file: Blob;
+  fileName: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+  width: number | null;
+  height: number | null;
+  caption?: string;
+  replaceImageId?: string | null;
+};
 
 export type InviteInput = { role: "editor" | "participant" | "viewer"; email?: string | null; expiresInDays?: number };
 export type SantaSettings = {
@@ -108,6 +119,16 @@ export interface StudioBackend {
   tidyTasks(locale: Locale): Promise<TaskTidyResult>;
   /** Returns a public URL for the uploaded cover, or null when uploads are unavailable. */
   uploadCover(file: File): Promise<string | null>;
+
+  getVision(): Promise<VisionBoardView>;
+  createVisionCategory(body: { title: string; description?: string }): Promise<VisionBoardView>;
+  updateVisionCategory(categoryId: string, body: { title?: string; description?: string }): Promise<VisionBoardView>;
+  removeVisionCategory(categoryId: string): Promise<VisionBoardView>;
+  reorderVisionCategories(orderedIds: string[]): Promise<VisionBoardView>;
+  uploadVisionImage(categoryId: string, upload: VisionUpload, onProgress?: (fraction: number) => void): Promise<VisionBoardView>;
+  updateVisionImage(imageId: string, caption: string): Promise<VisionBoardView>;
+  removeVisionImage(imageId: string): Promise<VisionBoardView>;
+  reorderVisionImages(categoryId: string, orderedIds: string[]): Promise<VisionBoardView>;
 }
 
 export function canManage(experience: Pick<ExperienceDetail, "role">) {
